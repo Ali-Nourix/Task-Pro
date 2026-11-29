@@ -10,8 +10,9 @@ import {
   DecorationSet,
   ViewPlugin,
   ViewUpdate,
+  keymap,
 } from '@codemirror/view';
-import { RangeSetBuilder, StateEffect } from '@codemirror/state';
+import { Prec, RangeSetBuilder, StateEffect } from '@codemirror/state';
 
 /** Dispatch this effect on any editor to force the decoration plugin to rebuild. */
 export const forceDecorationsRefresh = StateEffect.define<null>();
@@ -650,7 +651,7 @@ export function createTaskBadgePlugin(
   getBlockId?: (filePath: string, lineContent: string) => string | undefined,
   getWaiting?: WaitingResolver
 ) {
-  return ViewPlugin.fromClass(
+  const badgePlugin = ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
       // Cache file path — it never changes while the view is open for the same file.
@@ -707,4 +708,36 @@ export function createTaskBadgePlugin(
       decorations: (v) => v.decorations,
     }
   );
+
+  // Hidden metadata at the visible end of a task is still real text. Enter
+  // at the title/marker boundary would otherwise split the task before that
+  // metadata, assigning the date (and other properties) to the new task.
+  // Move only across a wholly hidden/whitespace suffix, then let Obsidian's
+  // normal Enter handler continue the list and place the cursor as usual.
+  const preserveTaskMetadataOnEnter = Prec.highest(keymap.of([{ key: 'Enter', run(view) {
+    if (view.composing || view.state.selection.ranges.length !== 1) return false;
+    const selection = view.state.selection.main;
+    if (!selection.empty) return false;
+    const line = view.state.doc.lineAt(selection.head);
+    if (!TASK_REGEX.test(line.text) || selection.head >= line.to) return false;
+    const decorations = view.plugin(badgePlugin)?.decorations;
+    if (!decorations) return false;
+    const hidden: Array<{ from: number; to: number }> = [];
+    decorations.between(selection.head, line.to, (from, to, value) => {
+      if (to > from && (value === HIDE_DECO || value === HIDE_DECO_NONINCLUSIVE)) {
+        hidden.push({ from: Math.max(from, selection.head), to: Math.min(to, line.to) });
+      }
+    });
+    if (!hidden.length) return false;
+    hidden.sort((a, b) => a.from - b.from);
+    let offset = selection.head;
+    for (const range of hidden) {
+      if (range.from > offset && /\S/.test(view.state.sliceDoc(offset, range.from))) return false;
+      offset = Math.max(offset, range.to);
+    }
+    if (/\S/.test(view.state.sliceDoc(offset, line.to))) return false;
+    view.dispatch({ selection: { anchor: line.to } });
+    return false;
+  } }]));
+  return [badgePlugin, preserveTaskMetadataOnEnter];
 }
