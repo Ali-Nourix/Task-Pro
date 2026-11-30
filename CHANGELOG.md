@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.2 — Task tables and Telegram reliability
+
+- Add an Obsidian command to insert a live task table in a note.
+- Remove hidden task metadata when deleting a whole selected task line.
+- Fix missing open tasks in large Telegram lists, bound oversized task families to pages, and avoid quadratic family grouping.
+- Report failed Telegram deletions and missing parents instead of silently accepting or misfiling changes.
+- Add regression and browser tests. Telegram and mini-app server improvements require redeploying their Edge Functions.
+
 ## 1.8.0 — Focus clock, mobile embeds and scheduling timezone
 
 - Open timer chips as a non-modal floating clock with remaining time, circular progress, pause/resume, reset and duration controls. Drag its title bar by mouse/touch or move it with arrow keys; keep notes usable underneath and remember its position within the window/session.

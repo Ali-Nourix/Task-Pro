@@ -45,6 +45,18 @@ try {
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(()=>view.state.doc.toString()),c.expected,`Enter for ${JSON.stringify(c)}`);
  }
+ const deletions = [
+  {text:'- [ ] کار مهم @schedule(2026-11-30)', from:0, to:'- [ ] کار مهم'.length, expected:''},
+  {text:'- [ ] Report @schedule(2026-11-30) @priority(high)', from:0, to:'- [ ] Report'.length, expected:''},
+  {text:'- [ ] Report @schedule(2026-11-30)', from:6, to:'- [ ] Report'.length, expected:'- [ ]  @schedule(2026-11-30)'},
+  {text:'- [ ] Report @schedule(2026-11-30) visible', from:0, to:'- [ ] Report'.length, expected:' @schedule(2026-11-30) visible'},
+  {text:'- [ ] Report @schedule(2026-11-30)', from:0, to:'- [ ] Report'.length, opts:{showScheduleBadges:false}, expected:' @schedule(2026-11-30)'},
+ ];
+ for (const c of deletions) {
+  await page.evaluate(c=>window.createEditor(c.text,c.from,c.to,c.opts),c);
+  await page.keyboard.press('Backspace');
+  assert.equal(await page.evaluate(()=>view.state.doc.toString()),c.expected,`Delete for ${JSON.stringify(c)}`);
+ }
  assert.deepEqual(errors,[]);
  console.log(`EDITOR_ENTER_UI_OK (${cases.length} cases)`);
 } finally { await browser.close(); }

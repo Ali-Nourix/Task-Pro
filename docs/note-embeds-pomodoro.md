@@ -73,6 +73,12 @@ Obsidian process. No Google Calendar integration is included.
 
 ## راهنمای فارسی
 
+برای درج سریع جدول، داخل نوت از Command palette با `Ctrl/Cmd + P` دستور
+**TaskPro: Insert task table in current note** را اجرا کن. سپس نشانگر را از
+کدبلاک بیرون ببر یا Reading view را باز کن. محدودهٔ اولیه تابع تنظیم
+**Embed default scope** است؛ برای استفاده از `scope: all` یا `scope: target`
+خود بلاک، این تنظیم را روی حالت Block قرار بده.
+
 برای نمایش جدول یا تقویم داخل نوت، کدبلاک‌های بالا را قرار بده. نمایش در حالت
 Reading و Live Preview است؛ در حالت Source، متن کد دیده می‌شود. `scope: all`
 یعنی تمام Vault و `scope: target` یعنی پوشهٔ هدف تنظیم‌شده در TaskPro.

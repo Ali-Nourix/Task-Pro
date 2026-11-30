@@ -109,6 +109,15 @@ eq(keyForNewTask(two, 'B.md', 'Same'), 'B.md|Same|0', 'in another note, from the
 }
 
 const defaults = { enabled: true, leadMinutes: 10 };
+{
+ const n = notes({ 'Inbox.md': '- [ ] Existing' });
+ const missingParent = await applyCommands([{ id:'missing-parent', kind:'add', payload:{ title:'Child', parent:'gone' } }], n.host);
+ eq(!!missingParent[0].error, true, 'a missing parent is reported rather than silently adding to the inbox');
+ eq(n.text('Inbox.md'), '- [ ] Existing', 'a missing parent leaves the note unchanged');
+ const failedDelete = await applyCommands([{ id:'failed-delete', kind:'delete', payload:{ key:'Inbox.md|Existing|0' } }], { ...n.host, deleteTask: async () => false });
+ eq(!!failedDelete[0].error, true, 'a failed note deletion is reported to Telegram');
+ eq(n.text('Inbox.md'), '- [ ] Existing', 'a failed delete does not claim the note changed');
+}
 eq(buildSnapshot(two,defaults,{allStatuses:true}).map(t=>t.status),['open','open','open','done','doing'],'full snapshot includes completed tasks');
 eq(buildSnapshot(tasksOf('F.md','- [!] Failed @deadline(2026-10-18)'),defaults,{allStatuses:true})[0].status,'failed','full snapshot includes failed tasks');
 // Legacy uploads cannot erase closed history; explicit all-status uploads remain authoritative.
@@ -287,19 +296,19 @@ function notes(initial) {
     { id: 's6', kind: 'status', payload: { key: 'tg:2', status: 'done' } },
   ], n.host);
   eq(n.text('Work.md'), ['- [ ] Study', '\t- [ ] Read chapter 1 @schedule(2026-10-06 09:00)', '\t- [x] Read chapter 2', '- [ ] Other'].join('\n'), 'a subtask is written indented under its task, after the ones it already has');
-  eq(n.text('Inbox.md'), ['- [ ] Existing', '- [ ] Plan the trip', '\t- [ ] Book flights', '- [ ] Parent is gone'].join('\n'), 'a parent made earlier in the same batch is found by the key Telegram gave it; a parent that is gone leaves the task where a plain one would go');
+  eq(n.text('Inbox.md'), ['- [ ] Existing', '- [ ] Plan the trip', '\t- [ ] Book flights'].join('\n'), 'a parent made earlier in the batch is found, but a missing parent does not misfile a subtask');
   eq(results.map((r) => [r.id, r.key ?? null, r.error ?? null]), [
     ['s1', 'Work.md|Read chapter 1|0', null],
     ['s2', 'Work.md|Read chapter 2|0', null],
     ['s3', 'Inbox.md|Plan the trip|0', null],
     ['s4', 'Inbox.md|Book flights|0', null],
-    ['s5', 'Inbox.md|Parent is gone|0', null],
+    ['s5', null, 'the parent task is no longer in the notes'],
     ['s6', null, null],
   ], 'each is named by its note, and a later change finds a subtask by its Telegram key');
   const plain = notes({ 'Inbox.md': '- [ ] Existing' });
   const { insertChild, ...without } = plain.host;
   const [old] = await applyCommands([{ id: 'o1', kind: 'add', payload: { key: 'tg:1', title: 'Child', tags: [], parent: 'Inbox.md|Existing|0' } }], without);
-  eq([old.error ?? null, plain.text('Inbox.md')], [null, '- [ ] Existing\n- [ ] Child'], 'an older plugin that cannot nest still writes the task');
+  eq([old.error ?? null, plain.text('Inbox.md')], ['the parent task is no longer in the notes', '- [ ] Existing'], 'a host that cannot nest does not silently write a root task');
 }
 {
   const n = notes({ 'Work.md': '- [ ] Only' });
