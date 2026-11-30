@@ -47,7 +47,14 @@ export function supabaseStore(url: string, serviceKey: string): Store {
     },
 
     async openTasks() {
-      return ((await one(db.from('tasks').select('*').in('status', OPEN_STATUSES).order('n'), 'open tasks')) ?? []) as TaskRow[];
+      // PostgREST limits each response; do not silently hide later tasks.
+      const rows: TaskRow[] = [];
+      for (let offset = 0; ; offset += CHUNK) {
+        const page = ((await one(db.from('tasks').select('*').in('status', OPEN_STATUSES).order('n').range(offset, offset + CHUNK - 1), 'open tasks')) ?? []) as TaskRow[];
+        rows.push(...page);
+        if (page.length < CHUNK) break;
+      }
+      return rows;
     },
 
     async allTasks() {

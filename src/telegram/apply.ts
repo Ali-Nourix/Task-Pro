@@ -52,7 +52,7 @@ export interface ApplyHost {
   setTags(task: BoardTask, keys: string[]): Promise<void>;
   setRepeat(task: BoardTask, repeat: TaskRepeat | null): Promise<void>;
   setText(task: BoardTask, text: string): Promise<void>;
-  deleteTask(task: BoardTask): Promise<void>;
+  deleteTask(task: BoardTask): Promise<boolean | void>;
   /** Resolves once the notes have been read again after an edit (or a moment has passed). */
   settled(): Promise<void>;
 }
@@ -134,6 +134,7 @@ async function applyOne(command: Command, host: ApplyHost, aliases: Map<string, 
     // A subtask goes under its task, in that task's note; the task may be one made earlier in this batch.
     const parentKey = str(payload.parent);
     const parent = parentKey && host.insertChild ? keyTasks(before).get(aliases.get(parentKey) ?? parentKey) : undefined;
+    if (parentKey && !parent) return void (result.error = 'the parent task is no longer in the notes');
     if (parent) {
       if (!(await host.insertChild!(parent, line))) return void (result.error = 'the subtask could not be written under its task');
       path = parent.filePath;
@@ -196,7 +197,7 @@ async function applyOne(command: Command, host: ApplyHost, aliases: Map<string, 
       return;
     }
     case 'delete':
-      await host.deleteTask(task);
+      if (await host.deleteTask(task) === false) return void (result.error = 'the task could not be deleted from the notes');
       break;
   }
   await host.settled();

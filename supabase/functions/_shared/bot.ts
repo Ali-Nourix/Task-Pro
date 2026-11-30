@@ -522,22 +522,25 @@ function families(shown: { task: TaskRow; bucket: Bucket }[]): Row[][] {
   const roots: { task: TaskRow; bucket: Bucket }[] = [];
   for (const entry of shown) {
     const parent = entry.task.parent_key ? byKey.get(entry.task.parent_key) : undefined;
-    if (parent && parent !== entry) kids.set(parent.task.key, [...(kids.get(parent.task.key) ?? []), entry]);
-    else roots.push(entry);
+    if (parent && parent !== entry) {
+      const siblings = kids.get(parent.task.key);
+      if (siblings) siblings.push(entry);
+      else kids.set(parent.task.key, [entry]);
+    } else roots.push(entry);
   }
   const seen = new Set<string>();
   const build = (root: { task: TaskRow; bucket: Bucket }): Row[] => {
     const rows: Row[] = [{ ...root, depth: 0, orphan: !!root.task.parent_key }];
     seen.add(root.task.key);
-    const walk = (key: string) => {
-      for (const child of kids.get(key) ?? []) {
-        if (seen.has(child.task.key)) continue;
-        seen.add(child.task.key);
-        rows.push({ ...child, depth: 1, orphan: false });
-        walk(child.task.key);
-      }
-    };
-    walk(root.task.key);
+    const stack = [...(kids.get(root.task.key) ?? [])].reverse();
+    while (stack.length) {
+      const child = stack.pop()!;
+      if (seen.has(child.task.key)) continue;
+      seen.add(child.task.key);
+      rows.push({ ...child, depth: 1, orphan: false });
+      const children = kids.get(child.task.key) ?? [];
+      for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
+    }
     return rows;
   };
   const out = roots.map(build);
@@ -562,18 +565,23 @@ async function listView(ctx: Ctx, filter: Filter, requestedPage: number, tag?: s
   // Numbered 1 to the end across every page, so the numbers read in order.
   const position = new Map<string, number>();
   all.flat().forEach((row, i) => position.set(row.task.key, i + 1));
-  // A page takes whole families; one family bigger than a page has a page to itself.
+  // Keep families together when possible, but never make an unbounded Telegram message.
   const pageList: Row[][][] = [];
   let page: Row[][] = [];
   let size = 0;
   for (const family of all) {
-    if (page.length && size + family.length > PAGE) {
-      pageList.push(page);
-      page = [];
-      size = 0;
+    let offset = 0;
+    while (offset < family.length) {
+      if (page.length && (size === PAGE || (offset === 0 && family.length <= PAGE && size + family.length > PAGE))) {
+        pageList.push(page);
+        page = [];
+        size = 0;
+      }
+      const chunk = family.slice(offset, offset + PAGE - size);
+      page.push(chunk);
+      size += chunk.length;
+      offset += chunk.length;
     }
-    page.push(family);
-    size += family.length;
   }
   if (page.length) pageList.push(page);
   const pages = Math.max(1, pageList.length);

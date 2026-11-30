@@ -342,6 +342,19 @@ async function paired() {
 // ── Lists of many tasks ────────────────────────────────────────────────────
 {
   const w = await paired();
+  const snapshot = [{ key: 'parent', title: 'Parent', status: 'open', tags: [] }];
+  for (let i = 0; i < 24; i++) snapshot.push({ key:`child-${i}`, title:`Child ${i}`, status:'open', parent_key:'parent', parent_title:'Parent', tags:[] });
+  await w.sync({ snapshot });
+  await w.say('/list');
+  const views = [w.last()];
+  for (let page = 1; page < 4; page++) { await w.press(`ls:a:${page}`); views.push(w.lastEdit()); }
+  const buttons = views.map(view => w.data(view).filter(d => d.startsWith('t:')));
+  eq(buttons.map(page => page.length), [8, 8, 8, 1], 'large families are split into bounded pages');
+  eq(new Set(buttons.flat().map(data => data.split('@')[0])).size, 25, 'every task in a large family is accessible once');
+  eq(views.every(view => view.text.length < 4096), true, 'large families do not overflow Telegram messages');
+}
+{
+  const w = await paired();
   const snapshot = [];
   for (let i = 1; i <= 19; i++) snapshot.push({ key: `N.md|^${i}|0`, title: i === 3 ? 'A very long title that goes on and on and on' : `Task ${i}`, status: 'open', plan_date: i <= 4 ? '2026-10-05' : undefined, tags: [] });
   await w.sync({ snapshot });

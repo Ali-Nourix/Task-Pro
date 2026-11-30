@@ -739,5 +739,36 @@ export function createTaskBadgePlugin(
     view.dispatch({ selection: { anchor: line.to } });
     return false;
   } }]));
-  return [badgePlugin, preserveTaskMetadataOnEnter];
+  // When a whole visible task line is selected for deletion, its trailing
+  // hidden chips are part of that task too. Never consume visible text, a
+  // partial title selection, or metadata whose badge is disabled.
+  const deleteSelectedTaskMetadata = Prec.highest(keymap.of(['Backspace', 'Delete'].map((key) => ({
+    key,
+    run(view: EditorView) {
+      if (view.composing || view.state.selection.ranges.length !== 1) return false;
+      const selection = view.state.selection.main;
+      if (selection.empty) return false;
+      const line = view.state.doc.lineAt(selection.from);
+      if (selection.from !== line.from || selection.to >= line.to || !TASK_REGEX.test(line.text)) return false;
+      const decorations = view.plugin(badgePlugin)?.decorations;
+      if (!decorations) return false;
+      const hidden: Array<{ from: number; to: number }> = [];
+      decorations.between(selection.to, line.to, (from, to, value) => {
+        if (to > from && (value === HIDE_DECO || value === HIDE_DECO_NONINCLUSIVE)) {
+          hidden.push({ from: Math.max(from, selection.to), to: Math.min(to, line.to) });
+        }
+      });
+      if (!hidden.length) return false;
+      hidden.sort((a, b) => a.from - b.from);
+      let offset = selection.to;
+      for (const range of hidden) {
+        if (range.from > offset && /\S/.test(view.state.sliceDoc(offset, range.from))) return false;
+        offset = Math.max(offset, range.to);
+      }
+      if (/\S/.test(view.state.sliceDoc(offset, line.to))) return false;
+      view.dispatch({ changes: { from: selection.from, to: line.to }, selection: { anchor: selection.from }, userEvent: 'delete.selection' });
+      return true;
+    },
+  }))));
+  return [badgePlugin, preserveTaskMetadataOnEnter, deleteSelectedTaskMetadata];
 }

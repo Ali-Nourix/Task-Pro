@@ -668,6 +668,19 @@ export default class TaskProPlugin extends Plugin {
       hint.destroy();
     });
 
+    // Insert the live board without requiring users to remember its fence.
+    this.addCommand({
+      id: 'insert-task-table',
+      name: 'Insert task table in current note',
+      editorCallback: (editor: Editor) => {
+        const from = editor.getCursor('from');
+        const to = editor.getCursor('to');
+        const before = editor.getLine(from.line).slice(0, from.ch);
+        const after = editor.getLine(to.line).slice(to.ch);
+        editor.replaceSelection(`${before ? '\n' : ''}\`\`\`taskpro\nview: table\n\`\`\`${after ? '\n' : ''}`);
+      },
+    });
+
     // Command: open the all-tasks board
     this.addCommand({
       id: 'open-task-board',
@@ -832,7 +845,7 @@ export default class TaskProPlugin extends Plugin {
         setText: (task, text) => this.setTaskTextFor(this.boardTaskRef(task), text),
         deleteTask: async (task) => {
           const nested = descendantsOf(task, indexFamilies(this.taskStore.inFile(task.filePath))).length;
-          await this.deleteTaskFor(this.boardTaskRef(task), displayTitle(task.text) || task.text, nested);
+          return this.deleteTaskFor(this.boardTaskRef(task), displayTitle(task.text) || task.text, nested);
         },
         settled: () => this.afterNextRead(),
       },
