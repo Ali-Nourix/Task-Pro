@@ -9476,10 +9476,17 @@ body {
 .taskpro-import-dialog__section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .taskpro-import-dialog__section-heading h3 { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 650; }
 .taskpro-import-dialog__count { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
-.taskpro-import-dialog__actions { display: flex; gap: 12px; margin: 6px 0; }
-.taskpro-import-dialog button.taskpro-import-dialog__text-button { background: transparent; border: 0; box-shadow: none; color: var(--text-accent); font-size: 13px; font-weight: 500; height: 32px; padding: 0; }
-.taskpro-import-dialog button.taskpro-import-dialog__text-button:hover:not(:disabled) { color: var(--text-accent-hover); text-decoration: underline; }
-.taskpro-import-dialog button.taskpro-import-dialog__text-button:disabled { color: var(--text-faint); opacity: .7; }
+.taskpro-import-dialog__actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.taskpro-import-dialog button.taskpro-import-dialog__text-button {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  box-sizing: border-box; width: auto; min-width: max-content; max-width: 100%;
+  height: auto; min-height: 36px; padding: 7px 12px;
+  background: var(--background-secondary); border: 1px solid var(--background-modifier-border);
+  border-radius: 6px; box-shadow: none; color: var(--text-accent);
+  font-size: 13px; font-weight: 500; line-height: 1.4; white-space: nowrap;
+}
+.taskpro-import-dialog button.taskpro-import-dialog__text-button:hover:not(:disabled) { background: var(--background-modifier-hover); color: var(--text-accent-hover); }
+.taskpro-import-dialog button.taskpro-import-dialog__text-button:disabled { color: var(--text-muted); opacity: .7; }
 .taskpro-import-dialog__list { max-height: min(240px, 35vh); overflow: auto; border: 1px solid var(--background-modifier-border); border-radius: 10px; padding: 6px 10px; }
 .taskpro-import-dialog__item { display: flex; align-items: flex-start; gap: 10px; min-height: 38px; padding: 8px 4px; border-radius: 6px; cursor: pointer; }
 .taskpro-import-dialog__item:hover { background: var(--background-modifier-hover); }
@@ -9503,7 +9510,8 @@ body {
   .modal.taskpro-config-modal { width: calc(100vw - 24px); }
   .taskpro-import-dialog__title { margin-bottom: 20px; }
   .taskpro-import-dialog__section { margin-top: 20px; }
-  .taskpro-import-dialog__footer button { min-height: 44px; }
+  .taskpro-import-dialog__footer button,
+  .taskpro-import-dialog button.taskpro-import-dialog__text-button { min-height: 44px; }
   .taskpro-import-dialog__item { min-height: 44px; }
   .taskpro-import-dialog__more .setting-item { align-items: flex-start; flex-wrap: wrap; }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.5 — Import button spacing
+
+- Fix padding and sizing of the select-all and clear buttons in the task import dialog across themes and mobile screens.
+- Add browser checks that button labels fit inside their borders.
+
 ## 1.8.4 — Refined task import dialog
 
 - Redesign the task import dialog with clearer hierarchy, improved spacing, responsive layout and a compact optional deadline.
