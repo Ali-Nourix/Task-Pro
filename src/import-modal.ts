@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { App, Editor, FuzzySuggestModal, Notice } from 'obsidian';
-import { ParsedTask, GlobalInternalTask, TaskMapping, TaskProgress } from './types';
+import { ParsedTask, GlobalInternalTask, TaskMapping, TaskProgress, Language } from './types';
 import { parseTasksWithHierarchy, flattenTasks, taskToMarkdown, generateBlockId } from './task-parser';
 import { CalendarSystem } from './types';
 import { extractProgress, setDeadline } from './task-metadata';
@@ -30,7 +30,8 @@ export class TaskImportModal extends FuzzySuggestModal<TaskOption> {
     private getTaskProgress?: (filePath: string, blockId?: string, lineContent?: string) => TaskProgress | undefined,
     private saveTaskProgress?: (filePath: string, blockId: string, progress: TaskProgress | null) => Promise<void>,
     private storeBlockId?: (filePath: string, taskContent: string, blockId: string) => void,
-    private onAfterImport?: () => void
+    private onAfterImport?: () => void,
+    private language: Language = 'en'
   ) {
     super(app);
     this.loadItems();
@@ -107,6 +108,7 @@ export class TaskImportModal extends FuzzySuggestModal<TaskOption> {
       editor: this.editor,
       allowLinkToggle: !item.isGlobal,
       calendarSystem: this.calendarSystem,
+      language: this.language,
       onImport: async (config) => {
         await this.handleImport(config, item);
       },
