@@ -13,17 +13,28 @@ const baseline = `
 body.dark{--background-primary:#242424;--background-secondary:#2c2c2c;--background-modifier-border:#484848;--background-modifier-hover:#363636;--text-normal:#ececec;--text-muted:#aeaeae;--text-faint:#898989;--text-accent:#85dfa7;--text-accent-hover:#a6efc0;--interactive-accent:#65d890;}
 body.light{background:#eae9e6;--background-primary:#fff;--background-secondary:#f6f6f5;--background-modifier-border:#d9d9d7;--background-modifier-hover:#efefef;--text-normal:#242424;--text-muted:#666;--text-faint:#777;--text-accent:#176f42;--text-accent-hover:#155e39;--interactive-accent:#188e55;}
 .modal{background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:12px;max-height:calc(100vh - 24px);overflow-y:auto;box-shadow:0 14px 44px #0005;padding:24px;position:relative}.modal-close-button{position:absolute;right:20px;top:18px;color:var(--text-muted)}
-button{font:inherit;color:var(--text-normal);background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:6px;cursor:pointer}button.mod-cta{background:var(--interactive-accent);color:#112719;border-color:transparent;font-weight:600}input[type=checkbox]{accent-color:var(--interactive-accent);width:16px;height:16px}input[type=date],input[type=text]{color:var(--text-normal);background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:6px;min-height:32px;padding:4px 8px}.setting-item{display:flex;align-items:center;justify-content:space-between}.setting-item-control{display:flex;gap:8px;align-items:center}.toggle{cursor:pointer}h2,h3{color:var(--text-normal)}@media(max-width:480px){.modal{padding:20px}}
+button{font:inherit;color:var(--text-normal);background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:6px;cursor:pointer}button.mod-cta{background:var(--interactive-accent);color:#112719;border-color:transparent;font-weight:600}input[type=checkbox]{accent-color:var(--interactive-accent);width:16px;height:16px}input[type=date],input[type=text]{color:var(--text-normal);background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:6px;min-height:32px;padding:4px 8px}.taskpro-import-dialog__actions button{width:32px;padding:0;overflow:hidden}.setting-item{display:flex;align-items:center;justify-content:space-between}.setting-item-control{display:flex;gap:8px;align-items:center}.toggle{cursor:pointer}h2,h3{color:var(--text-normal)}@media(max-width:480px){.modal{padding:20px}}
 `;
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: ['--no-sandbox'] });
 try {
- for (const [lang, theme, width, height] of [['fa','dark',900,780], ['en','light',900,780], ['fa','dark',390,844]]) {
+ for (const [lang, theme, width, height] of [['fa','dark',900,780], ['en','dark',900,780], ['en','light',900,780], ['fa','dark',390,844], ['en','dark',390,844]]) {
   const page = await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
   const errors=[]; page.on('pageerror', e => errors.push(e.message));
   await page.setContent(`<body class="${theme}"><div class="modal"><span class="modal-close-button">×</span><div class="modal-content"></div></div></body>`);
   await page.addStyleTag({content:baseline}); await page.addStyleTag({path:path.join(root,'styles.css')});
   await page.addScriptTag({content:bundle.outputFiles[0].text});
   await page.evaluate(lang => window.mountImport(lang), lang);
+  for (const button of await page.locator('.taskpro-import-dialog__actions button').all()) {
+    const metrics = await button.evaluate(el => {
+      const style = getComputedStyle(el), box = el.getBoundingClientRect();
+      const range = document.createRange(); range.selectNodeContents(el); const text = range.getBoundingClientRect();
+      return { left: text.left-box.left, right: box.right-text.right, height: box.height, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, paddingLeft: parseFloat(style.paddingLeft), paddingRight: parseFloat(style.paddingRight) };
+    });
+    assert.ok(metrics.paddingLeft >= 12 && metrics.paddingRight >= 12, 'selection buttons have horizontal padding');
+    assert.ok(metrics.left >= 11 && metrics.right >= 11, 'button text stays within its borders with padding');
+    assert.ok(metrics.scrollWidth <= metrics.clientWidth, 'button text is not clipped');
+    assert.ok(metrics.height >= (width <= 480 ? 44 : 36), 'button has an accessible touch target');
+  }
   assert.equal(await page.locator('.taskpro-import-dialog__item').count(),5);
   assert.equal(await page.locator('.taskpro-import-dialog__count').textContent(),lang==='fa'?'۵ از ۵ انتخاب شده':'5 of 5 selected');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true,'no horizontal page overflow');
