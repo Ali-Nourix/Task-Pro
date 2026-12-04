@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.3 — Select subtasks when importing
+
+- Choose which subtasks and nested subtasks to import from a reference task, preserving their hierarchy in the destination note.
+- Copy sync mappings and progress only for selected tasks.
+
 ## 1.8.2 — Task tables and Telegram reliability
 
 - Add an Obsidian command to insert a live task table in a note.
