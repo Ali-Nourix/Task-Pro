@@ -8,6 +8,7 @@ import { parseTasksWithHierarchy, flattenTasks, taskToMarkdown, generateBlockId 
 import { CalendarSystem } from './types';
 import { extractProgress, setDeadline } from './task-metadata';
 import { TaskConfigModal } from './task-config-modal';
+import { selectedTaskTree } from './import-selection';
 
 interface TaskOption {
   task: ParsedTask | GlobalInternalTask;
@@ -115,10 +116,11 @@ export class TaskImportModal extends FuzzySuggestModal<TaskOption> {
   }
 
   private async handleImport(
-   config: { deadline?: string; linked: boolean },
+   config: { deadline?: string; linked: boolean; selectedSubtaskPaths: string[] },
    item: TaskOption
  ) {
-   const { task, isGlobal, sourceFile } = item;
+   const { isGlobal, sourceFile } = item;
+   const task = selectedTaskTree(item.task, new Set(config.selectedSubtaskPaths));
    const activeFile = this.app.workspace.getActiveFile();
    if (!activeFile) {
      new Notice('No active file');
@@ -128,12 +130,12 @@ export class TaskImportModal extends FuzzySuggestModal<TaskOption> {
    const cursor = this.editor.getCursor();
    let markdown = '';
    const mappings: TaskMapping[] = [];
+   const sourceBlockIdByLine = new Map<number, string | undefined>();
 
    if ('lineNumber' in task) {
      const parsedTask = task as ParsedTask;
 
      // Capture source block IDs before generating imported IDs.
-     const sourceBlockIdByLine = new Map<number, string | undefined>();
      for (const t of flattenTasks([parsedTask])) {
        sourceBlockIdByLine.set(t.lineNumber, t.blockId);
      }
@@ -214,11 +216,13 @@ export class TaskImportModal extends FuzzySuggestModal<TaskOption> {
       
       markdown += '\n';
       
-      if (globalTask.subtasks) {
-        for (const subtask of globalTask.subtasks) {
-          markdown += `  - ${subtask.status} ${subtask.content}\n`;
+      const appendSubtasks = (parent: GlobalInternalTask, indent: string) => {
+        for (const subtask of parent.subtasks ?? []) {
+          markdown += `${indent}- ${subtask.status} ${subtask.content}\n`;
+          appendSubtasks(subtask, indent + '  ');
         }
-      }
+      };
+      appendSubtasks(globalTask, '  ');
     }
 
     
@@ -245,7 +249,7 @@ export class TaskImportModal extends FuzzySuggestModal<TaskOption> {
 
         const prog =
           (t.progress?.enabled ? t.progress : undefined) ??
-          this.getTaskProgress?.(sourceFile, t.blockId, sourceLine) ??
+          this.getTaskProgress?.(sourceFile, sourceBlockIdByLine.get(t.lineNumber), sourceLine) ??
           (sourceLine ? extractProgress(sourceLine) : undefined);
 
         if (prog?.enabled) {
