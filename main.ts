@@ -471,7 +471,8 @@ export default class TaskProPlugin extends Plugin {
           (filePath, blockId, lineContent) => this.getTaskProgress(filePath, blockId, lineContent),
           (filePath, blockId, progress) => this.saveTaskProgress(filePath, blockId, progress),
           (filePath, taskContent, blockId) => this.storeBlockId(filePath, taskContent, blockId),
-          () => this.refreshDecorations()
+          () => this.refreshDecorations(),
+          this.settings.badgeLanguage
         ).open();
       },
     });

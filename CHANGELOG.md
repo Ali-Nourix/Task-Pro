@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.4 — Refined task import dialog
+
+- Redesign the task import dialog with clearer hierarchy, improved spacing, responsive layout and a compact optional deadline.
+- Respect the configured Persian or English language and retain selection and sync controls.
+- Add browser tests for selection, localization, mobile layout and deadline options.
+
 ## 1.8.3 — Select subtasks when importing
 
 - Choose which subtasks and nested subtasks to import from a reference task, preserving their hierarchy in the destination note.
